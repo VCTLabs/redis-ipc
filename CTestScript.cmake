@@ -7,6 +7,10 @@ if(NOT N EQUAL 0)
 endif()
 
 set(ENV{LANG} "C") # Only ascii output
+if(DEFINED ENV{CTEST_MODEL})
+    set(MODEL $ENV{CTEST_MODEL})
+endif()
+set(CTEST_BUILD_NAME "Linux-g++")
 
 # CTest Start Step
 set(CTEST_SOURCE_DIRECTORY "${CTEST_SCRIPT_DIRECTORY}")
@@ -30,7 +34,7 @@ set(CTEST_CMAKE_GENERATOR "Unix Makefiles")
 set(CTEST_LABELS_FOR_SUBPROJECTS "")
 
 # CTest Build Step
-set(CTEST_CONFIGURATION_TYPE "RelWithDebInfo")
+set(CTEST_CONFIGURATION_TYPE "Debug")
 set(CTEST_USE_LAUNCHERS 1)
 
 # CTest Test Step
@@ -43,18 +47,33 @@ set(CTEST_TEST_COVERAGE_TOOL "")
 set(CTEST_COVERAGE_COMMAND "/usr/bin/gcov")
 set(CTEST_COVERAGE_EXTRA_FLAGS "-l -p")
 
-# CTest MemCheck Step
-set(CTEST_MEMORYCHECK_COMMAND "MEMORYCHECK_COMMAND-NOTFOUND")
-set(CTEST_MEMORYCHECK_COMMAND_OPTIONS "")
-set(CTEST_MEMORYCHECK_TYPE "")
-set(CTEST_MEMORYCHECK_SANITIZER_OPTIONS "")
-set(CTEST_MEMORYCHECK_SUPPRESSIONS_FILE "")
+# CTest Dynamic Analisys Step
+if(MEMCHECK)
+    string(APPEND CTEST_BUILD_NAME " [Valgrind]")
+    set(CTEST_MEMORYCHECK_TYPE "Valgrind")
+    find_program(CTEST_MEMORYCHECK_COMMAND NAMES valgrind)
+    if(NOT CTEST_MEMORYCHECK_COMMAND)
+        message(FATAL_ERROR "Could not find valgrind")
+    endif()
+    set(CTEST_MEMORYCHECK_COMMAND_OPTIONS
+        "--trace-children=yes --errors-for-leak-kinds=all --show-leak-kinds=all --leak-check=full --error-exitcode=1 -v"
+    )
+    # set(CTEST_MEMORYCHECK_SANITIZER_OPTIONS "")
+    # set(CTEST_MEMORYCHECK_SUPPRESSIONS_FILE "")
+endif()
+
+if(STATIC_ANALYSIS)
+    string(APPEND CTEST_BUILD_NAME " [ClangTidy]")
+    find_program(CMAKE_CXX_CLANG_TIDY NAMES clang-tidy)
+    list(PREPEND CMAKE_ARGS "-DCMAKE_CXX_CLANG_TIDY=${CMAKE_CXX_CLANG_TIDY}")
+endif()
+
+set(CMAKE_ARGS $ENV{CMAKE_ARGS} ${CMAKE_ARGS})
 
 # CTest Submit Step
 if(NOT DEFINED CTEST_SITE)
     site_name(CTEST_SITE)
 endif()
-set(CTEST_BUILD_NAME "Linux-g++")
 
 ctest_empty_binary_directory(${CTEST_BINARY_DIRECTORY})
 
@@ -114,6 +133,7 @@ if("Update" IN_LIST ACTIONS)
 endif()
 
 if("Configure" IN_LIST ACTIONS)
+    list(PREPEND CTEST_CONFIGURE_OPTIONS "${CMAKE_ARGS}")
     ctest_configure(
         SOURCE "${CTEST_SOURCE_DIRECTORY}"
         BUILD "${CTEST_BINARY_DIRECTORY}"
