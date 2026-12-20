@@ -130,7 +130,7 @@ jobs:
 
   cov_data:
     name: Generate test coverage data
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       # only required for workflows in private repositories
       actions: read
@@ -144,7 +144,7 @@ jobs:
       coverage: ${{ steps.coverage.outputs.coverage }}
       coverage-rounded-display: ${{ steps.coverage.outputs.coverage-rounded-display }}
     env:
-      LLVM_VER: 17
+      LLVM_VER: 22
       PYTHONIOENCODING: utf-8
       PIP_DOWNLOAD_CACHE: ${{ github.workspace }}/../.pip_download_cache
 
