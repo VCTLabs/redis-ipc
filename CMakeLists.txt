@@ -7,6 +7,14 @@ if(SCM_VERSION_INFO)
     set(PACKAGE_VERSION ${SCM_VERSION_INFO})
 endif()
 
+if(NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE
+        "RelWithDebInfo"
+        CACHE STRING "Default build type: RelWithDebInfo" FORCE
+    )
+endif()
+message("* Current build type is : ${CMAKE_BUILD_TYPE}")
+
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/CgvFindVersion.cmake")
 cgv_find_version(redis-ipc)
 
@@ -94,12 +102,12 @@ else()
     )
 endif()
 
-option(BUILD_SHARED_LIBS "build shared libraries" ON)
+option(BUILD_SHARED_LIBS "Build shared libraries" ON)
 option(BUILD_STATIC_LIBS "Build static libraries" OFF)
-option(RIPC_BUILD_TESTING "build and run tests" OFF)
-option(COVERAGE_BUILD "Enable code coverage" OFF)
-option(WITH_COVERAGE "build with test coverage but no optimization" OFF)
-option(RIPC_DISABLE_SOCK_TESTS "disable tests requiring redis socket" OFF)
+option(RIPC_BUILD_TESTING "Build and run tests" OFF)
+option(COVERAGE_BUILD "Enable LLVM/clang source coverage" OFF)
+option(WITH_COVERAGE "Build with gcov-style coverage and no optimization" OFF)
+option(RIPC_DISABLE_SOCK_TESTS "Disable tests requiring redis socket" OFF)
 
 set(RIPC_RUNTIME_DIR
     ""
@@ -122,17 +130,6 @@ elseif(RIPC_RUNTIME_DIR)
     message(STATUS "Got cmake option RIPC_RUNTIME_DIR: ${RIPC_RUNTIME_DIR}")
     set(RUNTIME_DIR "${RIPC_RUNTIME_DIR}")
     add_compile_definitions(RIPC_RUNTIME_DIR="${RUNTIME_DIR}")
-endif()
-
-# ~~~
-# Adds custom target for lcov report generation (does not build, only
-# runs test cmd). Uses the same .lcovrc and command args as autotools.
-# Note: "make cov" target must be run both with/without RIPC_SERVER_PATH
-#        override in order to generate full coverage data.
-# ~~~
-if(WITH_COVERAGE)
-    set(RIPC_BUILD_TESTING ON)
-    include(TestCoverage)
 endif()
 
 find_package(PkgConfig)
@@ -217,13 +214,17 @@ set_target_properties(
                                                     ${LIBRARY_SOVERSION}
 )
 
-if(NOT CMAKE_BUILD_TYPE)
-    set(CMAKE_BUILD_TYPE
-        "Debug"
-        CACHE STRING "Default build type: Debug" FORCE
-    )
+# ~~~
+# Adds custom target for lcov report generation (does not build, only
+# runs test cmd). Uses the same .lcovrc and command args as autotools.
+# Note: "make cov" target must be run both with/without RIPC_SERVER_PATH
+#        override in order to generate full coverage data.
+# ~~~
+if(WITH_COVERAGE)
+    set(RIPC_BUILD_TESTING ON)
+    set(CMAKE_BUILD_TYPE "Debug")
+    include(TestCoverage)
 endif()
-message("* Current build type is : ${CMAKE_BUILD_TYPE}")
 
 if(RIPC_BUILD_TESTING)
     enable_testing()
@@ -269,7 +270,6 @@ endif()
 include_directories("${PROJECT_BINARY_DIR}")
 
 set(RIPC_HEADERS inc/json.hh src/redis_ipc.h)
-
 install(FILES ${RIPC_HEADERS} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 
 if(BUILD_SHARED_LIBS)
