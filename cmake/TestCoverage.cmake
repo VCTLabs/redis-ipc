@@ -19,10 +19,11 @@ add_custom_command(
   COMMAND lcov
     --config-file "${CMAKE_SOURCE_DIR}/.lcovrc"
     --capture
-    --directory "${CMAKE_BINARY_DIR}"
+    --build-directory "${CMAKE_BINARY_DIR}"
     --include "${CMAKE_SOURCE_DIR}/src/redis_ipc.c"
-    --include "${CMAKE_SOURCE_DIR}/src/redis_ipc.h"
     --include "${CMAKE_SOURCE_DIR}/inc/json.hh"
+    --exclude "${CMAKE_SOURCE_DIR}/src/redis_ipc.h"
+    --exclude "${CMAKE_SOURCE_DIR}/test/*"
     --output-file "${TRACEFILE}"
 
   COMMAND genhtml ${TRACEFILE}
